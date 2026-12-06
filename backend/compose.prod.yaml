@@ -3,7 +3,10 @@
 # server, never committed: see docs/deployment.md.
 services:
   php:
-    image: ${IMAGES_PREFIX:-}app-php-prod
+    # On the server: the image the CI published (IMAGES_PREFIX names the
+    # registry, IMAGE_TAG picks a commit to roll back to). Locally, "build"
+    # makes it from the sources instead.
+    image: ${IMAGES_PREFIX:-}app-php-prod:${IMAGE_TAG:-latest}
     build:
       context: .
       target: frankenphp_prod

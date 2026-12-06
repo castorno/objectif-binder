@@ -44,17 +44,56 @@ Tout ce qui doit survivre à un déploiement est dans un volume Docker :
 
 `docker compose down -v` supprime ces volumes : ne l'utilisez jamais en production.
 
-## Démarrer
+## Publication de l'image
 
-Depuis `backend/` :
+La CI (`.github/workflows/ci.yml`) construit l'image de production à chaque exécution. Sur `main`, une fois les tests, l'analyse statique et le lint passés, elle la publie sur le registre de GitHub (GHCR) sous deux étiquettes : `latest` et le SHA du commit.
+
+```
+push sur main ─▶ tests, lint, PHPStan ─▶ build de l'image ─▶ ghcr.io/<propriétaire>/<dépôt>/app-php-prod
+                                                                       │
+serveur : ./deploy.sh ─▶ git pull + docker compose pull + up ◀─────────┘
+```
+
+Le serveur ne construit jamais d'image : il fait tourner celle que la CI a construite et testée. GitHub n'a aucun accès au serveur : c'est le serveur qui va chercher l'image, quand on lance le déploiement.
+
+## Première installation
+
+Sur un serveur avec Docker, le DNS du domaine et les ports 80 et 443 ouverts :
 
 ```bash
-docker compose --env-file <fichier d'environnement> -f compose.yaml -f compose.prod.yaml up -d --wait
+git clone https://github.com/<propriétaire>/<dépôt>.git objectif-binder
+cd objectif-binder
+touch .env.prod.local && chmod 600 .env.prod.local
 ```
+
+Remplir `.env.prod.local` avec les variables de la section [Configuration](#configuration), plus :
+
+```bash
+IMAGES_PREFIX=ghcr.io/<propriétaire>/<dépôt>/
+```
+
+Après la première publication par la CI, rendre l'image publique sur GitHub (page du paquet, *Package settings*, *Change visibility*) : le serveur la télécharge alors sans identifiants. Elle ne contient aucun secret : les clés JWT et les fichiers `.env.*.local` sont exclus du build.
+
+Puis lancer `./deploy.sh`. Les migrations s'appliquent au démarrage du conteneur (`frankenphp/docker-entrypoint.sh`).
+
+## Déployer, revenir en arrière
+
+```bash
+./deploy.sh                      # la dernière image publiée depuis main
+IMAGE_TAG=<sha du commit> ./deploy.sh   # une version précédente
+```
+
+Le script met à jour les fichiers compose (`git pull`), télécharge l'image, recrée les conteneurs qui ont changé et attend qu'ils soient sains. Les commandes `docker compose` à la main doivent reprendre les mêmes options que le script, en particulier `--project-name objectif-binder` : le nom du projet préfixe les volumes, donc les données.
+
+Revenir à une version précédente ne défait pas ses migrations : une migration qui supprime ou transforme des données doit être pensée pour que l'ancienne version fonctionne encore, ou s'accompagner d'une sauvegarde.
 
 `compose.override.yaml`, la configuration de développement, n'est pas lu quand des fichiers sont donnés avec `-f` : aucun port de PostgreSQL n'est publié. C'est important, car Docker ouvre les ports publiés en passant outre le pare-feu du serveur (ufw).
 
-Les migrations s'appliquent au démarrage du conteneur (`frankenphp/docker-entrypoint.sh`).
+## Limites connues
+
+- **Coupure de quelques secondes à chaque déploiement** : un seul conteneur web, recréé puis migré. Acceptable pour ce projet ; l'éviter demanderait deux instances derrière un répartiteur.
+- **Pas de sauvegarde automatique de la base** : à mettre en place avant d'avoir de vrais utilisateurs.
+- **Build sans cache en CI** : quelques minutes de plus par exécution, en échange d'aucune action tierce dans le workflow.
 
 ## Feuille de route
 
@@ -100,9 +139,9 @@ Image unique : voir [Architecture](#architecture).
 - `pg_dump` planifié, copié hors du serveur ; plus les volumes `set_images` et `custom_card_images` (les autres se reconstruisent). Tester une restauration au moins une fois.
 - Planifier `gesdinet:jwt:clear` (jetons de rafraîchissement expirés).
 
-### 7. Procédure de déploiement
+### 7. Procédure de déploiement ✅
 
-À écrire ici une fois rodée : récupérer le code, construire les images, `doctrine:migrations:migrate`, redémarrer, vérifier `/api/health`.
+Voir [Publication de l'image](#publication-de-limage) et les sections qui suivent.
 
 ### Plus tard
 

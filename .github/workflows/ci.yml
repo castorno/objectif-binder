@@ -66,11 +66,41 @@ jobs:
       - run: php bin/console lexik:jwt:generate-keypair --skip-if-exists
       - run: php bin/phpunit
 
+  # Builds the production image on every run, so it cannot break unnoticed.
+  # On main, once every check above has passed, it is also published to
+  # GitHub's registry, where the server pulls it (see docs/deployment.md).
   backend-image:
-    name: Backend (production image)
+    name: Production image (build, publish on main)
+    needs: [frontend, backend]
     runs-on: ubuntu-latest
+    permissions:
+      contents: read
+      packages: write
+    # Two runs publishing "latest" at once could leave an older one on top.
+    concurrency:
+      group: production-image-${{ github.ref }}
+    env:
+      PUBLISH: ${{ github.event_name == 'push' && github.ref == 'refs/heads/main' }}
     steps:
       - uses: actions/checkout@v7
 
-      # Nothing else builds this target: without this job it could break unnoticed.
-      - run: docker build --build-context frontend=frontend --target frankenphp_prod backend
+      - name: Build
+        run: |
+          # Registry names must be lowercase.
+          IMAGE="ghcr.io/${GITHUB_REPOSITORY,,}/app-php-prod"
+          echo "IMAGE=$IMAGE" >> "$GITHUB_ENV"
+          docker build \
+            --build-context frontend=frontend \
+            --target frankenphp_prod \
+            --label "org.opencontainers.image.source=https://github.com/$GITHUB_REPOSITORY" \
+            --label "org.opencontainers.image.revision=$GITHUB_SHA" \
+            --tag "$IMAGE:$GITHUB_SHA" \
+            --tag "$IMAGE:latest" \
+            backend
+
+      - name: Publish
+        if: env.PUBLISH == 'true'
+        run: |
+          echo "${{ secrets.GITHUB_TOKEN }}" | docker login ghcr.io -u "${{ github.actor }}" --password-stdin
+          docker push "$IMAGE:$GITHUB_SHA"
+          docker push "$IMAGE:latest"
