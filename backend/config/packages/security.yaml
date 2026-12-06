@@ -54,9 +54,12 @@ security:
         - { path: ^/api/health$, roles: PUBLIC_ACCESS }
         # Administration: the role is only ever given by a console command.
         - { path: ^/api/admin(/|$), roles: ROLE_ADMIN }
-        # Before the rule that opens the catalog: a price may cost a request to a third party.
-        - { path: ^/api/cards/[^/]+/price$, roles: ROLE_USER }
-        - { path: ^/api/(games|cards|identities|card-images|custom-card-images|set-images)(/|$), methods: [GET], roles: PUBLIC_ACCESS }
+        # Pictures stay open: an <img> tag cannot send the Authorization
+        # header. Their addresses cannot be guessed (a signature, or 128
+        # random bits), and only the API, closed to visitors, gives them out.
+        - { path: ^/api/(card-images|custom-card-images|set-images)(/|$), methods: [GET], roles: PUBLIC_ACCESS }
+        # Everything else, the catalog included, is for signed-in users: the
+        # instance is a private one.
         - { path: ^/api, roles: ROLE_USER }
 
 when@test:

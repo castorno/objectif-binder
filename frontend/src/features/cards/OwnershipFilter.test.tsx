@@ -83,16 +83,6 @@ describe('ownership filter of the catalogue', () => {
     expect(catalogueRequests).toHaveLength(0)
   })
 
-  it('ignores the filter for a visitor, who gets the whole catalogue', async () => {
-    const { missingRequests } = haveCollection()
-    renderApp('/?ownership=missing')
-
-    await screen.findByRole('link', { name: 'Se connecter' })
-    await waitFor(() => expect(cardNames()).toEqual([emberFox.name, mistOwl.name]))
-
-    expect(missingRequests).toHaveLength(0)
-  })
-
   it('is what "Ma collection" in the header leads to', async () => {
     signInAs()
     haveCollection({ [emberFox.id]: [ownedCard('fr', 1)] })

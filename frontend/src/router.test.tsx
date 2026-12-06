@@ -1,9 +1,11 @@
 import { screen } from '@testing-library/react'
 import { describe, expect, it } from 'vitest'
 import { renderApp } from './test/render'
+import { signInAs } from './test/session'
 
 describe('routes', () => {
   it('goes from a search to a card and back to the same search', async () => {
+    signInAs()
     const { router, user } = renderApp('/?q=renard&game=demo')
 
     await user.click(await screen.findByRole('heading', { level: 3, name: 'Renard de braise' }))

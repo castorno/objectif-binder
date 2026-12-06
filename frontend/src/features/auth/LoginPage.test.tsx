@@ -53,12 +53,12 @@ describe('LoginPage', () => {
     expect(getAccessToken()).not.toBeNull()
   })
 
-  it('brings the user back to the page they came from', async () => {
+  it('brings a visitor who followed a link back to that page once signed in', async () => {
     allowLogin()
     const { router, user } = renderApp('/cards/card-1')
-    await screen.findByRole('heading', { level: 1, name: 'Renard de braise' })
 
-    await user.click(header().getByRole('link', { name: 'Se connecter' }))
+    // The catalog is for signed-in users: the sign-in screen comes first.
+    await screen.findByRole('heading', { level: 1, name: 'Connexion' })
     await submitCredentials(user, demoUser.email, demoPassword)
 
     expect(await screen.findByRole('heading', { level: 1, name: 'Renard de braise' })).toBeInTheDocument()
@@ -68,8 +68,7 @@ describe('LoginPage', () => {
   it('does not keep the sign-in page in the history once signed in', async () => {
     allowLogin()
     const { router, user } = renderApp('/cards/card-1')
-    await screen.findByRole('heading', { level: 1, name: 'Renard de braise' })
-    await user.click(header().getByRole('link', { name: 'Se connecter' }))
+    await screen.findByRole('heading', { level: 1, name: 'Connexion' })
     await submitCredentials(user, demoUser.email, demoPassword)
     await screen.findByRole('heading', { level: 1, name: 'Renard de braise' })
 

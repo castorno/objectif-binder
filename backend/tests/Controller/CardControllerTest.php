@@ -17,6 +17,8 @@ use Symfony\Bundle\FrameworkBundle\Test\WebTestCase;
 
 final class CardControllerTest extends WebTestCase
 {
+    use SignsInAReader;
+
     private KernelBrowser $client;
     private EntityManagerInterface $em;
 
@@ -28,6 +30,7 @@ final class CardControllerTest extends WebTestCase
         $this->client->disableReboot();
         $this->em = static::getContainer()->get(EntityManagerInterface::class);
         $this->em->getConnection()->beginTransaction();
+        $this->signInAReader($this->client, $this->em);
     }
 
     protected function tearDown(): void
@@ -283,6 +286,16 @@ final class CardControllerTest extends WebTestCase
         self::assertSame([['id' => (string) $pikachu->getId(), 'name' => 'Pikachu', 'sortOrder' => 25]], $body['identities']);
     }
 
+    /** The instance is a private one: a visitor reads nothing of the catalog. */
+    public function testTheCatalogIsForSignedInUsersOnly(): void
+    {
+        foreach (['/api/games', '/api/games/any/sets', '/api/cards', '/api/identities'] as $path) {
+            $this->client->request('GET', $path, server: self::AS_A_VISITOR);
+
+            self::assertResponseStatusCodeSame(401, $path);
+        }
+    }
+
     /**
      * Guards against the "N+1" trap: loading the set, game and rarity of each
      * card with a query of its own. However many cards a page holds, and
@@ -303,8 +316,8 @@ final class CardControllerTest extends WebTestCase
         $queriesForEightCards = $this->countQueriesOfList(['q' => $marker, 'limit' => 8], expectedCards: 8);
 
         self::assertSame($queriesForTwoCards, $queriesForEightCards);
-        // One query for the page, one for the total.
-        self::assertSame(2, $queriesForEightCards);
+        // One query for the signed-in user, one for the page, one for the total.
+        self::assertSame(3, $queriesForEightCards);
     }
 
     public function testListReturns422ForInvalidLimit(): void

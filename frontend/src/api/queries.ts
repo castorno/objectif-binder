@@ -265,7 +265,8 @@ export const ownedCardsQuery = (cardId: string) =>
 export const registrationQuery = () =>
   queryOptions({
     queryKey: ['registration'],
-    queryFn: async ({ signal }) => (await apiGet<{ enabled: boolean }>('/api/auth/registration', {}, signal)).enabled,
+    // Asked before signing in, so without a token.
+    queryFn: async ({ signal }) => (await apiRequest<{ enabled: boolean }>('/api/auth/registration', { signal })).enabled,
     // A setting of the server: it only changes when the server restarts.
     staleTime: Infinity,
   })

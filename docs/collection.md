@@ -13,7 +13,7 @@ Trois briques y contribuent :
 - **la vue regroupée** : une entrée par identité (une créature, une carte de règles) au lieu d'une entrée par carte.
 
 ```
-Catalogue (public, identique pour tous)        Collection (propre à l'utilisateur)
+Catalogue (identique pour tous)                Collection (propre à l'utilisateur)
 ────────────────────────────────────────       ───────────────────────────────────────
 GET /api/cards        ── mêmes filtres ──►     GET /api/collection            possédées
                                                GET /api/collection/missing    manquantes
@@ -49,11 +49,11 @@ Côté catalogue, deux routes publiques servent la vue regroupée : `GET /api/id
 
 Aucune route n'accepte d'identifiant d'utilisateur, ni dans l'URL ni dans le corps. Le contrôleur reçoit l'utilisateur authentifié et le passe au dépôt, dont toutes les méthodes de lecture exigent un propriétaire en argument. Lire ou modifier la collection d'un autre en changeant un identifiant dans une requête (faille dite IDOR) est donc impossible par construction, et pas seulement interdit par une vérification qu'on pourrait oublier.
 
-### Le catalogue reste public, le personnel passe à côté
+### Le catalogue reste identique pour tous, le personnel passe à côté
 
-`GET /api/cards` et `GET /api/identities` renvoient la même chose à tout le monde, connecté ou non. Ce qui dépend de l'utilisateur est demandé par une seconde requête, lancée en parallèle par le frontend.
+`GET /api/cards` et `GET /api/identities` renvoient la même chose à tous les utilisateurs connectés. Ce qui dépend de l'utilisateur est demandé par une seconde requête, lancée en parallèle par le frontend.
 
-**Pourquoi ne pas ajouter un champ « possédée » à chaque carte du catalogue :** la réponse dépendrait alors de qui la demande. Le catalogue ne pourrait plus être mis en cache simplement, et une route publique devrait gérer un jeton optionnel. En séparant, la grosse réponse (les cartes) reste partageable, et seule une petite réponse (quelques compteurs) est personnelle.
+**Pourquoi ne pas ajouter un champ « possédée » à chaque carte du catalogue :** la réponse dépendrait alors de qui la demande. Le catalogue ne pourrait plus être mis en cache simplement. En séparant, la grosse réponse (les cartes) reste partageable, et seule une petite réponse (quelques compteurs) est personnelle.
 
 ### `PUT` sur la clé naturelle
 
@@ -195,7 +195,7 @@ L'API reste paginée (100 au plus) ; la page lit toutes les pages d'une sélecti
 
 ### L'URL porte tout l'état de la recherche
 
-Les filtres, la page, le filtre de possession (`ownership`), l'identité (`identity`) et la vue (`view`) vivent dans l'URL. Une recherche se met en favori ou se partage, et le bouton retour du navigateur la restaure. Les valeurs qu'un visiteur ne peut pas utiliser sont ignorées pour lui, et une valeur que l'API refuserait est écartée plutôt qu'envoyée.
+Les filtres, la page, le filtre de possession (`ownership`), l'identité (`identity`) et la vue (`view`) vivent dans l'URL. Une recherche se met en favori ou se partage, et le bouton retour du navigateur la restaure. Une valeur que l'API refuserait est écartée plutôt qu'envoyée.
 
 ### Une extension se trouve en tapant
 

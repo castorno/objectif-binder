@@ -11,14 +11,10 @@ function header() {
   return within(screen.getByRole('banner'))
 }
 
-async function catalogueIsLoaded() {
-  await screen.findByRole('heading', { name: 'Renard de braise' })
-}
-
 describe('AccountMenu', () => {
   it('shows nothing about an account to a visitor', async () => {
-    renderApp()
-    await catalogueIsLoaded()
+    renderApp('/login')
+    await screen.findByRole('heading', { level: 1, name: 'Connexion' })
 
     expect(header().queryByRole('button', { name: 'Se déconnecter' })).not.toBeInTheDocument()
     expect(header().queryByText(demoUser.email)).not.toBeInTheDocument()
@@ -68,12 +64,11 @@ describe('AccountMenu', () => {
     expect(getAccessToken()).not.toBeNull()
   })
 
-  it('leaves the catalogue usable when the session cannot be checked', async () => {
+  it('offers to sign in again when the session cannot be checked', async () => {
     server.use(http.post('*/api/auth/refresh', () => HttpResponse.json({ error: 'Internal Server Error' }, { status: 500 })))
     renderApp()
 
-    await catalogueIsLoaded()
-
+    expect(await screen.findByRole('heading', { level: 1, name: 'Connexion' })).toBeInTheDocument()
     expect(header().queryByRole('button', { name: 'Se déconnecter' })).not.toBeInTheDocument()
   })
 })

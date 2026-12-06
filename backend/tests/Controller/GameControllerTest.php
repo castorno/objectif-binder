@@ -14,6 +14,8 @@ use Symfony\Bundle\FrameworkBundle\Test\WebTestCase;
 
 final class GameControllerTest extends WebTestCase
 {
+    use SignsInAReader;
+
     private KernelBrowser $client;
     private EntityManagerInterface $em;
 
@@ -25,6 +27,7 @@ final class GameControllerTest extends WebTestCase
         $this->client->disableReboot();
         $this->em = static::getContainer()->get(EntityManagerInterface::class);
         $this->em->getConnection()->beginTransaction();
+        $this->signInAReader($this->client, $this->em);
     }
 
     protected function tearDown(): void

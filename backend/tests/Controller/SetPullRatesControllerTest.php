@@ -18,6 +18,8 @@ use PHPUnit\Framework\Attributes\DataProvider;
  */
 final class SetPullRatesControllerTest extends AuthWebTestCase
 {
+    use SignsInAReader;
+
     private Game $game;
     private CardSet $set;
     private Rarity $common;
@@ -117,6 +119,7 @@ final class SetPullRatesControllerTest extends AuthWebTestCase
      */
     public function testACardShowsTheOddsEnteredAndTheirSource(): void
     {
+        $this->signInAReader($this->client, $this->em);
         $this->put(['source' => 'Opening of 1,000 boosters', 'rates' => [
             (string) $this->rare->getId() => ['cards' => 1, 'boosters' => 6],
             (string) $this->common->getId() => ['cards' => 4, 'boosters' => 1],

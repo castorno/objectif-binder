@@ -79,9 +79,9 @@ describe('RegisterPage', () => {
   it('brings a new user back to the page they started from, through both screens', async () => {
     allowRegistration()
     const { router, user } = renderApp('/cards/card-1')
-    await screen.findByRole('heading', { level: 1, name: 'Renard de braise' })
 
-    await user.click(header().getByRole('link', { name: 'Se connecter' }))
+    // Sent to the sign-in screen first, as the catalog is for signed-in users.
+    await screen.findByRole('heading', { level: 1, name: 'Connexion' })
     await user.click(await screen.findByRole('link', { name: 'Créer un compte' }))
     await submitRegistration(user, NEW_EMAIL, demoPassword)
 

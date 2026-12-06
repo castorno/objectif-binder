@@ -80,7 +80,7 @@ Ce que l'option retenue apporte :
 
 ### API fermée par défaut
 
-Toute route `/api` exige une connexion, sauf celles listées explicitement dans `access_control` (`config/packages/security.yaml`) : l'authentification, le healthcheck et la lecture du catalogue (jeux, cartes, identités). Une route ajoutée plus tard et oubliée dans cette liste sera donc fermée, pas ouverte.
+Toute route `/api` exige une connexion, sauf celles listées explicitement dans `access_control` (`config/packages/security.yaml`) : l'authentification, le healthcheck et les images. Le catalogue (jeux, cartes, identités) est réservé aux utilisateurs connectés : l'instance est personnelle. Les images restent ouvertes, car une balise `<img>` ne peut pas envoyer l'en-tête `Authorization` ; leurs adresses ne se devinent pas (une signature, ou 128 bits aléatoires) et seule l'API, fermée, les donne. Une adresse qui fuite reste valable : c'est le prix d'adresses que le navigateur peut mettre en cache. Une route ajoutée plus tard et oubliée dans cette liste sera donc fermée, pas ouverte.
 
 Le pare-feu est sans session (`stateless`) : l'utilisateur est rechargé depuis la base à chaque requête, si bien qu'un compte supprimé perd l'accès immédiatement, même avec un JWT encore valide.
 
@@ -150,7 +150,7 @@ Au démarrage, l'application demande `GET /api/me`. Sans jeton en mémoire, le c
 
 ### Appels authentifiés
 
-Le client (`src/api/client.ts`) n'envoie le jeton que sur demande, avec l'option `auth`. Le catalogue est toujours appelé sans jeton. Ce qui dépend de l'utilisateur (sa collection, ses taux de complétion) passe par des routes séparées, appelées avec le jeton : voir [`collection.md`](./collection.md).
+Le client (`src/api/client.ts`) envoie le jeton sur toutes les lectures (`apiGet`), le catalogue compris. Seules les routes d'authentification sont appelées sans : l'API refuse un jeton expiré même là où aucun n'est exigé. Ce qui dépend de l'utilisateur (sa collection, ses taux de complétion) passe par des routes séparées, appelées avec le jeton : voir [`collection.md`](./collection.md).
 
 Quand un appel authentifié reçoit 401, le client renouvelle le jeton puis rejoue l'appel, une seule fois. Deux précautions tiennent au fait qu'un jeton de rafraîchissement ne sert qu'une fois :
 

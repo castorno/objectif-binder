@@ -1,9 +1,10 @@
 import { screen, waitFor, within } from '@testing-library/react'
 import { http, HttpResponse } from 'msw'
-import { describe, expect, it } from 'vitest'
+import { beforeEach, describe, expect, it } from 'vitest'
 import { cardPage, demoCards, demoRarities, emberFox } from '../../test/fixtures'
 import { renderApp } from '../../test/render'
 import { server } from '../../test/server'
+import { signInAs } from '../../test/session'
 
 /**
  * Answers card searches with `respond` and records the query string of each
@@ -28,6 +29,11 @@ function results() {
 }
 
 describe('CardSearchPage', () => {
+  // The catalog is for signed-in users only.
+  beforeEach(() => {
+    signInAs()
+  })
+
   describe('results', () => {
     it('lists the cards and announces how many match', async () => {
       mockCardSearch(() => HttpResponse.json(cardPage(demoCards, { total: 120, totalPages: 6 })))
@@ -159,7 +165,7 @@ describe('CardSearchPage', () => {
       const { user } = renderApp()
 
       // Shown on a phone only, which the styles decide: the test has none.
-      const toggle = screen.getByRole('button', { name: 'Filtres' })
+      const toggle = await screen.findByRole('button', { name: 'Filtres' })
       expect(toggle).toHaveAttribute('aria-expanded', 'false')
 
       await user.click(toggle)
@@ -175,7 +181,7 @@ describe('CardSearchPage', () => {
       const queries = mockCardSearch()
       const { user } = renderApp()
 
-      const set = screen.getByRole('combobox', { name: 'Extension' })
+      const set = await screen.findByRole('combobox', { name: 'Extension' })
       const rarity = screen.getByRole('combobox', { name: 'Rareté' })
       expect(set).toBeDisabled()
       expect(rarity).toBeDisabled()
@@ -197,7 +203,7 @@ describe('CardSearchPage', () => {
       const { router, user } = renderApp('/?game=demo')
 
       // Typed without its accent, and only in part.
-      await user.type(screen.getByRole('combobox', { name: 'Extension' }), 'crepu')
+      await user.type(await screen.findByRole('combobox', { name: 'Extension' }), 'crepu')
       await user.click(await screen.findByRole('option', { name: /Crépuscule/ }))
 
       await waitFor(() => expect(queries.at(-1)?.get('set')).toBe('CRE'))
@@ -209,7 +215,7 @@ describe('CardSearchPage', () => {
       mockCardSearch()
       const { user } = renderApp('/?game=demo')
 
-      await user.click(screen.getByRole('combobox', { name: 'Extension' }))
+      await user.click(await screen.findByRole('combobox', { name: 'Extension' }))
 
       expect(await screen.findByRole('option', { name: 'Aube janv. 2026 · AUB' })).toBeInTheDocument()
       // A set without release date only shows its code.
@@ -226,7 +232,7 @@ describe('CardSearchPage', () => {
       )
       const { router, user } = renderApp('/?game=demo&rarity=Rare')
 
-      const rarity = screen.getByRole('combobox', { name: 'Rareté' })
+      const rarity = await screen.findByRole('combobox', { name: 'Rareté' })
       await within(rarity).findByRole('option', { name: 'Rare' })
 
       await user.click(screen.getByRole('combobox', { name: 'Extension' }))
@@ -243,7 +249,7 @@ describe('CardSearchPage', () => {
       mockCardSearch()
       const { router, user } = renderApp('/?game=demo&rarity=Rare')
 
-      await user.click(screen.getByRole('combobox', { name: 'Extension' }))
+      await user.click(await screen.findByRole('combobox', { name: 'Extension' }))
       await user.click(await screen.findByRole('option', { name: /Aube/ }))
 
       await waitFor(() => expect(router.state.location.search).toBe('?game=demo&set=AUB&rarity=Rare'))
@@ -263,7 +269,7 @@ describe('CardSearchPage', () => {
       )
       const { user } = renderApp('/?game=demo')
 
-      await user.click(screen.getByRole('combobox', { name: 'Extension' }))
+      await user.click(await screen.findByRole('combobox', { name: 'Extension' }))
       await screen.findByRole('option', { name: /Zénith/ })
 
       // Its cards are found under "Aube".
@@ -298,7 +304,7 @@ describe('CardSearchPage', () => {
       )
       const { user } = renderApp('/?game=demo')
 
-      await user.click(screen.getByRole('combobox', { name: 'Extension' }))
+      await user.click(await screen.findByRole('combobox', { name: 'Extension' }))
 
       // Said in words too, for those who do not see the sign.
       expect(await screen.findByRole('option', { name: /^Crépuscule\ssans images CRE$/ })).toBeInTheDocument()

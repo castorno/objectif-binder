@@ -16,6 +16,8 @@ use App\Entity\OwnedCard;
  */
 final class CardIdentityControllerTest extends AuthWebTestCase
 {
+    use SignsInAReader;
+
     private Game $game;
     private CardSet $set;
     private int $cardNumber = 0;
@@ -23,6 +25,7 @@ final class CardIdentityControllerTest extends AuthWebTestCase
     protected function setUp(): void
     {
         parent::setUp();
+        $this->signInAReader($this->client, $this->em);
 
         $this->game = new Game('Game '.uniqid(), 'game-'.uniqid());
         $this->set = new CardSet($this->game, 'Set', 'SET-'.uniqid());
@@ -30,7 +33,7 @@ final class CardIdentityControllerTest extends AuthWebTestCase
         $this->em->persist($this->set);
     }
 
-    public function testListIsPublicAndCountsTheCardsOfEachIdentity(): void
+    public function testListCountsTheCardsOfEachIdentity(): void
     {
         $pikachu = $this->persistIdentity('Pikachu', 25);
         $zekrom = $this->persistIdentity('Zekrom', 644);
@@ -206,7 +209,7 @@ final class CardIdentityControllerTest extends AuthWebTestCase
 
     public function testOwnedCountsRequireAuthentication(): void
     {
-        $this->client->request('GET', '/api/collection/identities');
+        $this->client->request('GET', '/api/collection/identities', server: self::AS_A_VISITOR);
 
         self::assertResponseStatusCodeSame(401);
     }
@@ -343,7 +346,7 @@ final class CardIdentityControllerTest extends AuthWebTestCase
         $this->em->flush();
         $slug = $this->game->getSlug();
 
-        $this->client->request('GET', '/api/collection/identities/missing?game='.$slug);
+        $this->client->request('GET', '/api/collection/identities/missing?game='.$slug, server: self::AS_A_VISITOR);
         self::assertResponseStatusCodeSame(401);
 
         $this->login($user->getEmail());

@@ -20,11 +20,14 @@ use Symfony\Component\HttpFoundation\BinaryFileResponse;
  */
 final class CardImageControllerTest extends AuthWebTestCase
 {
+    use SignsInAReader;
+
     private string $directory;
 
     protected function setUp(): void
     {
         parent::setUp();
+        $this->signInAReader($this->client, $this->em);
         $this->directory = sys_get_temp_dir().'/card-images-'.bin2hex(random_bytes(6));
     }
 
@@ -47,7 +50,7 @@ final class CardImageControllerTest extends AuthWebTestCase
         self::assertSame('https://pictures.example.org/1/low.webp', $this->responseBody()['imageUrl']);
         self::assertSame('https://pictures.example.org/1/high.webp', $this->responseBody()['largeImageUrl']);
         // And the route serves nothing, whatever it is asked.
-        $this->client->request('GET', '/api/card-images/'.str_repeat('a', 32).'/aHR0cHM6Ly9waWN0dXJlcy5leGFtcGxlLm9yZy8xL2xvdy53ZWJw');
+        $this->client->request('GET', '/api/card-images/'.str_repeat('a', 32).'/aHR0cHM6Ly9waWN0dXJlcy5leGFtcGxlLm9yZy8xL2xvdy53ZWJw', server: self::AS_A_VISITOR);
         self::assertResponseStatusCodeSame(404);
     }
 
@@ -65,7 +68,7 @@ final class CardImageControllerTest extends AuthWebTestCase
         self::assertStringStartsWith('/api/card-images/', $this->responseBody()['largeImageUrl']);
 
         // No token: the picture is as public as the catalog.
-        $this->client->request('GET', $address);
+        $this->client->request('GET', $address, server: self::AS_A_VISITOR);
         self::assertResponseIsSuccessful();
         self::assertResponseHeaderSame('Content-Type', 'image/webp');
         self::assertResponseHeaderSame('X-Content-Type-Options', 'nosniff');
@@ -75,7 +78,7 @@ final class CardImageControllerTest extends AuthWebTestCase
         self::assertSame('WEBP-BYTES', $response->getFile()->getContent());
 
         // A browser that already has it is told so, and the source is left alone.
-        $this->client->request('GET', $address, server: ['HTTP_IF_NONE_MATCH' => '"v1"']);
+        $this->client->request('GET', $address, server: ['HTTP_IF_NONE_MATCH' => '"v1"'] + self::AS_A_VISITOR);
         self::assertResponseStatusCodeSame(304);
         self::assertSame(1, $http->getRequestsCount());
     }
@@ -87,11 +90,11 @@ final class CardImageControllerTest extends AuthWebTestCase
         $this->client->request('GET', '/api/cards/'.$card->getId());
         $address = $this->responseBody()['imageUrl'];
 
-        $this->client->request('GET', $address);
+        $this->client->request('GET', $address, server: self::AS_A_VISITOR);
         self::assertResponseStatusCodeSame(404);
 
         // An address nobody handed out.
-        $this->client->request('GET', substr($address, 0, -2).'zz');
+        $this->client->request('GET', substr($address, 0, -2).'zz', server: self::AS_A_VISITOR);
         self::assertResponseStatusCodeSame(404);
     }
 

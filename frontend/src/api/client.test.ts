@@ -1,5 +1,5 @@
 import { http, HttpResponse } from 'msw'
-import { afterEach, describe, expect, it } from 'vitest'
+import { afterEach, beforeEach, describe, expect, it } from 'vitest'
 import { server } from '../test/server'
 import { getAccessToken, setAccessToken } from './accessToken'
 import { ApiError, apiGet, apiPost, apiRequest } from './client'
@@ -41,6 +41,11 @@ afterEach(() => {
 })
 
 describe('apiGet', () => {
+  // It reads as the signed-in user.
+  beforeEach(() => {
+    setAccessToken('some-token')
+  })
+
   it('returns the decoded JSON body', async () => {
     record('get', '/api/games', () => HttpResponse.json([{ id: '1', name: 'Demo', slug: 'demo' }]))
 
@@ -83,14 +88,12 @@ describe('apiGet', () => {
     await expect(apiGet('/api/games', {}, controller.signal)).rejects.toMatchObject({ name: 'AbortError' })
   })
 
-  it('never sends the access token to a public route, even when signed in', async () => {
-    // The API rejects an expired token even on routes that need none.
-    setAccessToken('some-token')
+  it('sends the access token: the catalog is for signed-in users only', async () => {
     const requests = record('get', '/api/games')
 
     await apiGet('/api/games')
 
-    expect(requests[0].headers.has('Authorization')).toBe(false)
+    expect(requests[0].headers.get('Authorization')).toBe('Bearer some-token')
   })
 })
 
@@ -112,6 +115,10 @@ describe('apiPost', () => {
 })
 
 describe('errors', () => {
+  beforeEach(() => {
+    setAccessToken('some-token')
+  })
+
   it('throws an ApiError carrying the status and the message sent by the API', async () => {
     record('get', '/api/cards/unknown', () => HttpResponse.json({ error: 'Card not found.' }, { status: 404 }))
 

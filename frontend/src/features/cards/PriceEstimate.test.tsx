@@ -158,15 +158,6 @@ describe('estimated price of a card', () => {
     expect(screen.queryByRole('region', { name: 'Prix estimé' })).not.toBeInTheDocument()
   })
 
-  it('shows a visitor no price, and does not ask the API for one', async () => {
-    const requests = havePrice(PRICE)
-    renderApp(`/cards/${emberFox.id}`)
-
-    await screen.findByRole('link', { name: 'Connectez-vous' })
-    expect(screen.queryByRole('region', { name: 'Prix estimé' })).not.toBeInTheDocument()
-    expect(requests).toHaveLength(0)
-  })
-
   it('leaves the page as it is when the price cannot be fetched', async () => {
     signInAs()
     server.use(http.get('*/api/cards/:id/price', () => HttpResponse.json({ error: 'Internal error.' }, { status: 500 })))

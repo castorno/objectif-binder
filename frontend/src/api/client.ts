@@ -19,8 +19,12 @@ type RequestOptions = {
   auth?: boolean
 }
 
+/**
+ * Reads from the API as the signed-in user: the catalog, like everything but
+ * signing in, is for signed-in users only.
+ */
 export function apiGet<T>(path: string, params: QueryParams = {}, signal?: AbortSignal): Promise<T> {
-  return apiRequest<T>(path, { params, signal })
+  return apiRequest<T>(path, { params, signal, auth: true })
 }
 
 export function apiPost<T>(path: string, body?: unknown, options: Pick<RequestOptions, 'auth' | 'signal'> = {}): Promise<T> {

@@ -11,6 +11,8 @@ namespace App\Tests\Controller;
  */
 final class RateLimitTest extends AuthWebTestCase
 {
+    use SignsInAReader;
+
     private const string OTHER_ADDRESS = '203.0.113.7';
 
     public function testLoginIsBlockedAfterFiveFailedAttemptsEvenWithTheRightPassword(): void
@@ -94,6 +96,7 @@ final class RateLimitTest extends AuthWebTestCase
 
     public function testTheCatalogueIsNotRateLimited(): void
     {
+        $this->signInAReader($this->client, $this->em);
         for ($i = 1; $i <= 40; ++$i) {
             $this->client->request('GET', '/api/games');
         }

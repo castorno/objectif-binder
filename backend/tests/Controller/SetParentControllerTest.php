@@ -20,6 +20,8 @@ use PHPUnit\Framework\Attributes\DataProvider;
  */
 final class SetParentControllerTest extends AuthWebTestCase
 {
+    use SignsInAReader;
+
     private Game $game;
     private CardSet $main;
     private CardSet $gallery;
@@ -74,6 +76,7 @@ final class SetParentControllerTest extends AuthWebTestCase
      */
     public function testTheCardsOfASubSetComeWithItsMainSet(): void
     {
+        $this->signInAReader($this->client, $this->em);
         $slug = $this->game->getSlug();
 
         $this->client->request('GET', '/api/cards?game='.$slug.'&set=MAIN');
@@ -111,6 +114,7 @@ final class SetParentControllerTest extends AuthWebTestCase
      */
     public function testThePullRatesOfAMainSetCoverItsSubSets(): void
     {
+        $this->signInAReader($this->client, $this->em);
         $this->link($this->gallery, $this->main);
         $admin = $this->authorization($this->createAdmin());
 
@@ -140,6 +144,7 @@ final class SetParentControllerTest extends AuthWebTestCase
 
     public function testASetStandsOnItsOwnAgainOnceUnlinked(): void
     {
+        $this->signInAReader($this->client, $this->em);
         $this->link($this->gallery, $this->main);
         $this->link($this->gallery, null);
 

@@ -17,14 +17,15 @@ export const routes: RouteObject[] = [
   {
     element: <AppLayout />,
     children: [
-      { index: true, element: <CardSearchPage /> },
-      { path: 'cards/:id', element: <CardDetailPage /> },
       { path: 'login', element: <LoginPage /> },
       { path: 'register', element: <RegisterPage /> },
-      // Pages for signed-in users only.
+      // Everything else is for signed-in users only, the catalog included:
+      // the instance is a private one.
       {
         element: <RequireAuth />,
         children: [
+          { index: true, element: <CardSearchPage /> },
+          { path: 'cards/:id', element: <CardDetailPage /> },
           { path: 'account', element: <AccountPage /> },
           { path: 'boosters', element: <BoostersPage /> },
           { path: 'placeholders', element: <PlaceholdersPage /> },

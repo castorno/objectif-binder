@@ -36,9 +36,6 @@ final class CardPriceControllerTest extends AuthWebTestCase
         $this->client->request('GET', '/api/cards/'.$card->getId().'/price');
 
         self::assertResponseStatusCodeSame(401);
-        // The card itself stays public.
-        $this->client->request('GET', '/api/cards/'.$card->getId());
-        self::assertResponseIsSuccessful();
     }
 
     /**

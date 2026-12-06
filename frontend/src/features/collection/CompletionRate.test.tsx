@@ -62,18 +62,6 @@ describe('completion rate of a catalogue search', () => {
     expect(Object.fromEntries(params)).toEqual({ q: 'renard', game: 'demo', set: 'AUB', page: '2', limit: '20' })
   })
 
-  it('shows nothing about ownership to a visitor, and does not ask the API', async () => {
-    const { completionRequests } = haveCollection({ [emberFox.id]: [ownedCard('fr', 1)] })
-    renderApp()
-
-    await screen.findByRole('heading', { level: 3, name: 'Renard de braise' })
-    await screen.findByRole('link', { name: 'Se connecter' })
-
-    expect(screen.queryByRole('region', { name: 'Progression' })).not.toBeInTheDocument()
-    expect(screen.queryByText(/×/)).not.toBeInTheDocument()
-    expect(completionRequests).toHaveLength(0)
-  })
-
   it('lets a keyboard user reach the detail shown on hover', async () => {
     signInAs()
     haveCollection({ [emberFox.id]: [ownedCard('fr', 1)] })

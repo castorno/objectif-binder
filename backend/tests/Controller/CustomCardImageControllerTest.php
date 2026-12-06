@@ -19,6 +19,8 @@ use Symfony\Component\HttpFoundation\BinaryFileResponse;
  */
 final class CustomCardImageControllerTest extends AuthWebTestCase
 {
+    use SignsInAReader;
+
     /** A real picture, one pixel wide. */
     private const string PNG = 'iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAYAAAAfFcSJAAAADUlEQVR42mNk+M9QDwADhgGAWjR9awAAAABJRU5ErkJggg==';
 
@@ -32,6 +34,7 @@ final class CustomCardImageControllerTest extends AuthWebTestCase
     protected function setUp(): void
     {
         parent::setUp();
+        $this->signInAReader($this->client, $this->em);
 
         $this->directory = sys_get_temp_dir().'/custom-card-images-'.bin2hex(random_bytes(6));
         $this->file = sys_get_temp_dir().'/card-picture-'.bin2hex(random_bytes(6)).'.png';
@@ -114,14 +117,14 @@ final class CustomCardImageControllerTest extends AuthWebTestCase
         $name = $this->card->getCustomImage();
 
         // No token: the picture is as public as the catalog.
-        $this->client->request('GET', '/api/custom-card-images/large/'.$name);
+        $this->client->request('GET', '/api/custom-card-images/large/'.$name, server: self::AS_A_VISITOR);
         self::assertResponseIsSuccessful();
         self::assertResponseHeaderSame('Content-Type', 'image/png');
         self::assertResponseHeaderSame('X-Content-Type-Options', 'nosniff');
         self::assertInstanceOf(BinaryFileResponse::class, $this->client->getResponse());
 
         foreach (['/small/'.str_repeat('a', 32).'.png', '/medium/'.$name, '/large/..%2F..%2Fsecrets.png', '/large/'.str_replace('.png', '.svg', (string) $name)] as $path) {
-            $this->client->request('GET', '/api/custom-card-images'.$path);
+            $this->client->request('GET', '/api/custom-card-images'.$path, server: self::AS_A_VISITOR);
             self::assertResponseStatusCodeSame(404, $path);
         }
     }

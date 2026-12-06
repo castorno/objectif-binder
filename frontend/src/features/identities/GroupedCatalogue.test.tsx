@@ -1,6 +1,6 @@
 import { screen, waitFor, within } from '@testing-library/react'
 import { http, HttpResponse } from 'msw'
-import { describe, expect, it } from 'vitest'
+import { beforeEach, describe, expect, it } from 'vitest'
 import { haveCollection } from '../../test/collection'
 import { cardPage, demoGame, demoIdentities, emberFox, foxIdentity, identityPage, mistOwl, owlIdentity } from '../../test/fixtures'
 import { renderApp } from '../../test/render'
@@ -34,6 +34,11 @@ function watch(path: string, body: unknown) {
 }
 
 describe('grouped catalogue (one entry per identity)', () => {
+  // The catalog is for signed-in users only.
+  beforeEach(() => {
+    signInAs()
+  })
+
   it('is one click away from the list of cards, under a generic name without a game', async () => {
     const { router, user } = renderApp()
 
@@ -49,22 +54,13 @@ describe('grouped catalogue (one entry per identity)', () => {
 
   it('takes the name of what the selected game groups its cards by', async () => {
     renderApp('/?game=demo')
+    await screen.findByRole('navigation', { name: 'Affichage du catalogue' })
 
     // The demo game calls its identities "Créatures".
     expect(await viewSwitch().findByRole('link', { name: 'Créatures' })).toHaveAttribute(
       'href',
       '/?game=demo&view=identities',
     )
-  })
-
-  it('shows how many cards each entry groups, and the cards without identity last', async () => {
-    renderApp('/?view=identities')
-
-    await waitFor(() => expect(entryNames()).toEqual(['Renard', 'Chouette', 'Autres cartes']))
-
-    expect(entry('Renard').getByText('2 cartes')).toBeInTheDocument()
-    expect(entry('Chouette').getByText('1 carte')).toBeInTheDocument()
-    expect(entry('Autres cartes').getByText('3 cartes')).toBeInTheDocument()
   })
 
   it('is searched by name and game only', async () => {
@@ -74,7 +70,7 @@ describe('grouped catalogue (one entry per identity)', () => {
     await waitFor(() => expect(entryNames()).toEqual(['Renard']))
 
     expect(Object.fromEntries(requests[0].searchParams)).toEqual({ q: 'renard', game: 'demo', page: '1', limit: '20' })
-    expect(screen.getByRole('searchbox', { name: 'Nom' })).toHaveValue('renard')
+    expect(await screen.findByRole('searchbox', { name: 'Nom' })).toHaveValue('renard')
     expect(screen.queryByRole('combobox', { name: 'Extension' })).not.toBeInTheDocument()
     expect(screen.queryByRole('combobox', { name: 'Rareté' })).not.toBeInTheDocument()
     // The cards without identity do not match a name.
@@ -206,23 +202,6 @@ describe('grouped catalogue (one entry per identity)', () => {
     expect(bar).toHaveAttribute('aria-valuetext', '4 avec au moins une carte · 2 sans aucune carte')
   })
 
-  it('shows a visitor no progress, and does not ask the API for one', async () => {
-    const ownedRequests = watch('*/api/collection/identities', {
-      totalIdentities: 2,
-      startedIdentities: 0,
-      ownedByIdentity: {},
-      ownedImageByIdentity: {},
-      ownedWithoutIdentity: 0,
-    })
-    renderApp('/?view=identities')
-
-    await waitFor(() => expect(entryNames()).toEqual(['Renard', 'Chouette', 'Autres cartes']))
-    await screen.findByRole('link', { name: 'Se connecter' })
-
-    expect(screen.queryByText(/\d \/ \d/)).not.toBeInTheDocument()
-    expect(ownedRequests).toHaveLength(0)
-  })
-
   it('does not load the cards while it is on screen', async () => {
     const cardRequests = watch('*/api/cards', cardPage([emberFox]))
     renderApp('/?view=identities')
@@ -230,7 +209,6 @@ describe('grouped catalogue (one entry per identity)', () => {
     await waitFor(() => expect(entryNames()).toEqual(['Renard', 'Chouette', 'Autres cartes']))
 
     expect(cardRequests).toHaveLength(0)
-    expect(screen.queryByRole('region', { name: 'Progression' })).not.toBeInTheDocument()
   })
 
   it('says so when a game does not group its cards', async () => {

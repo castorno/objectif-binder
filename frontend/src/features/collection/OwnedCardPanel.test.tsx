@@ -12,17 +12,6 @@ async function panel() {
 }
 
 describe('OwnedCardPanel (the "Ma collection" block of a card page)', () => {
-  it('invites a visitor to sign in, and brings them back to the card afterwards', async () => {
-    const { router, user } = renderApp(`/cards/${emberFox.id}`)
-    const block = await panel()
-
-    expect(block.queryByRole('button')).not.toBeInTheDocument()
-    await user.click(block.getByRole('link', { name: 'Connectez-vous' }))
-
-    expect(router.state.location.pathname).toBe('/login')
-    expect(router.state.location.state).toEqual({ from: `/cards/${emberFox.id}` })
-  })
-
   it('adds a card that is not owned yet, in French by default', async () => {
     signInAs()
     const { changes } = haveCollection()
