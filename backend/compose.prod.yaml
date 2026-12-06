@@ -6,6 +6,9 @@ services:
     build:
       context: .
       target: frankenphp_prod
+      # The compiled frontend is baked into this image (see the Dockerfile).
+      additional_contexts:
+        frontend: ../frontend
     environment:
       # No default, and no empty value: without them Compose refuses to start
       # the container, rather than running production with blank secrets.

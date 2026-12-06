@@ -8,6 +8,21 @@ FROM dunglas/frankenphp:1-php8.5 AS frankenphp_upstream
 # https://docs.docker.com/reference/compose-file/build/#target
 
 
+# Frontend, compiled to static files that FrankenPHP serves in production.
+# Its sources come from the "frontend" build context, outside this directory:
+# compose.prod.yaml passes it (additional_contexts), and so does the CI
+# (docker build --build-context frontend=frontend).
+FROM node:24-alpine AS frontend_build
+
+WORKDIR /app
+
+COPY --from=frontend package.json package-lock.json ./
+RUN npm ci --no-audit --no-fund
+
+COPY --from=frontend . ./
+RUN npm run build
+
+
 # Base FrankenPHP image
 FROM frankenphp_upstream AS frankenphp_base
 
@@ -152,6 +167,9 @@ COPY --link --exclude=var --from=frankenphp_prod_builder /app /app
 # Group 0 + g=u for arbitrary-UID runtimes (e.g. OpenShift).
 COPY --chown=www-data:0 --from=frankenphp_prod_builder /app/var /app/var
 RUN chmod g=u /app/var
+
+# The frontend sits next to index.php: one server, one origin (see the Caddyfile).
+COPY --link --from=frontend_build /app/dist /app/public
 
 COPY --link --chmod=755 frankenphp/docker-entrypoint.sh /usr/local/bin/docker-entrypoint
 

@@ -73,4 +73,4 @@ jobs:
       - uses: actions/checkout@v7
 
       # Nothing else builds this target: without this job it could break unnoticed.
-      - run: docker build --target frankenphp_prod backend
+      - run: docker build --build-context frontend=frontend --target frankenphp_prod backend

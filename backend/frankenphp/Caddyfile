@@ -20,10 +20,32 @@
 
 	{$CADDY_SERVER_EXTRA_DIRECTIVES}
 
+	# Production serves the compiled frontend from public/ (see the Dockerfile).
+	# A page address such as /collection is not a file: the frontend's
+	# router handles it, so the server answers with index.html. Only the
+	# first matching rewrite applies. In dev, public/ has no index.html,
+	# so everything falls through to Symfony as before.
+	@frontendRoute {
+		not path /api /api/* /assets/*
+		not file {path}
+		file /index.html
+	}
+	rewrite @frontendRoute /index.html
+
 	@phpRoute {
 		not file {path}
 	}
 	rewrite @phpRoute index.php
+
+	# Built assets have a content hash in their name: cache them for good.
+	# Pages must be checked on every visit, to pick up a new release.
+	# "header" runs before "rewrite", so it sees the address asked for
+	# (/collection), not index.html. "?" only sets the header when the
+	# response has none: Symfony's own (on the API, and on a 404 for a
+	# missing asset) is left alone.
+	@pages not path /api /api/* /assets/*
+	header @pages ?Cache-Control "no-cache"
+	header /assets/* ?Cache-Control "public, max-age=31536000, immutable"
 
 	@frontController path index.php
 	php @frontController {
