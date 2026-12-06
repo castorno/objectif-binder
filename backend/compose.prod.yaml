@@ -1,5 +1,6 @@
 ---
-# Production environment override
+# Production environment override. Values come from an env file kept on the
+# server, never committed: see docs/deployment.md.
 services:
   php:
     image: ${IMAGES_PREFIX:-}app-php-prod
@@ -14,3 +15,33 @@ services:
       # the container, rather than running production with blank secrets.
       APP_SECRET: ${APP_SECRET:?APP_SECRET must be set to a long random value}
       JWT_PASSPHRASE: ${JWT_PASSPHRASE:?JWT_PASSPHRASE must be set}
+      # The domain Caddy answers to and gets a Let's Encrypt certificate for.
+      SERVER_NAME: ${SERVER_NAME:?SERVER_NAME must be set to the site's domain}, php:80
+      DEFAULT_URI: https://${SERVER_NAME}
+      DATABASE_URL: postgresql://${POSTGRES_USER:-app}:${POSTGRES_PASSWORD:?POSTGRES_PASSWORD must be set}@database:5432/${POSTGRES_DB:-app}?serverVersion=${POSTGRES_VERSION:-16}&charset=${POSTGRES_CHARSET:-utf8}
+    # The standard web ports, which Let's Encrypt needs to reach.
+    # !override replaces the dev ports (8080/8443) instead of adding to them.
+    ports: !override
+      - name: http
+        target: 80
+        published: 80
+        protocol: tcp
+      - name: https
+        target: 443
+        published: 443
+        protocol: tcp
+      - name: http3
+        target: 443
+        published: 443
+        protocol: udp
+    volumes:
+      # The JWT signing keys, created on first start and kept across
+      # deployments: new keys would log every user out.
+      - jwt_keys:/app/config/jwt
+
+  database:
+    environment:
+      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD:?POSTGRES_PASSWORD must be set}
+
+volumes:
+  jwt_keys:

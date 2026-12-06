@@ -168,6 +168,10 @@ COPY --link --exclude=var --from=frankenphp_prod_builder /app /app
 COPY --chown=www-data:0 --from=frankenphp_prod_builder /app/var /app/var
 RUN chmod g=u /app/var
 
+# Where the JWT signing keys are created on first start: only the server
+# may read them. A volume mounted here starts with these permissions.
+RUN install -d -o www-data -g www-data -m 700 /app/config/jwt
+
 # The frontend sits next to index.php: one server, one origin (see the Caddyfile).
 COPY --link --from=frontend_build /app/dist /app/public
 
