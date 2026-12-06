@@ -72,7 +72,7 @@ Remplir `.env.prod.local` avec les variables de la section [Configuration](#conf
 IMAGES_PREFIX=ghcr.io/<propriétaire>/<dépôt>/
 ```
 
-Après la première publication par la CI, rendre l'image publique sur GitHub (page du paquet, *Package settings*, *Change visibility*) : le serveur la télécharge alors sans identifiants. Elle ne contient aucun secret : les clés JWT et les fichiers `.env.*.local` sont exclus du build.
+L'image doit être publique sur GitHub pour que le serveur la télécharge sans identifiants. Celle de ce dépôt, public, l'a été dès sa première publication ; sinon, la rendre publique depuis la page du paquet (*Package settings*, *Change visibility*). Pour vérifier : `docker manifest inspect ghcr.io/<propriétaire>/<dépôt>/app-php-prod:latest` sans être connecté au registre. Elle ne contient aucun secret : les clés JWT et les fichiers `.env.*.local` sont exclus du build.
 
 Puis lancer `./deploy.sh`. Les migrations s'appliquent au démarrage du conteneur (`frankenphp/docker-entrypoint.sh`).
 
@@ -109,13 +109,13 @@ Pour un usage personnel avec, plus tard, une démonstration publique. Les étape
 
 ### Principe
 
-- **L'instance personnelle est fermée** : pas d'inscription publique, et rien de lisible sans être connecté. Aujourd'hui, l'inscription est ouverte et le catalogue comme les images (`/api/card-images`…) sont publics (`access_control` dans `backend/config/packages/security.yaml`). En ligne, cela permettrait à n'importe qui de créer un compte, et, si `CARD_IMAGE_CACHE` ou `CARD_PRICES` sont activés, de récupérer par le serveur des images et des données de tiers : ce serait les rediffuser publiquement.
+- **L'instance personnelle est fermée** : pas d'inscription publique, et rien de lisible sans être connecté. Ouverte, elle permettrait à n'importe qui de créer un compte, et, si `CARD_IMAGE_CACHE` ou `CARD_PRICES` sont activés, de récupérer par le serveur des images et des données de tiers : ce serait les rediffuser publiquement.
 - **Une démonstration publique, si besoin, est une autre instance** (sous-domaine `demo.`, base séparée), avec le jeu fictif de `app:demo:seed` et les options de tiers désactivées.
 
-### 1. Fermer l'instance (avant la première mise en ligne)
+### 1. Fermer l'instance ✅
 
-- Désactiver l'inscription par une variable (`REGISTRATION_ENABLED`, désactivée par défaut) et créer les comptes en console (`app:user:create`, à écrire, sur le modèle de `app:user:promote`). Tests : inscription refusée quand désactivée, commande.
-- En production, exiger un utilisateur connecté pour tout `/api`, sauf l'authentification et `/api/health`.
+- Inscription fermée par défaut (`REGISTRATION_ENABLED`), comptes créés en console (`app:user:create`) : voir [`authentication.md`](./authentication.md#inscription).
+- Tout `/api` exige un utilisateur connecté, sauf l'authentification, `/api/health` et les images, dont les adresses ne se devinent pas (une balise `<img>` ne peut pas envoyer de jeton) : voir [`authentication.md`](./authentication.md).
 
 ### 2. Construire le frontend pour la production ✅
 
@@ -166,5 +166,6 @@ Sur une démo publique, on suppose les visiteurs hostiles : les identifiants ser
 
 #### Autres
 
+- Retirer le code des visiteurs devenu inutile depuis la fermeture du catalogue : `PriceEstimate`, `CardSearchPage`, `IdentityResults` et `OwnedCardPanel` (invitation à se connecter) traitent encore le cas d'un utilisateur absent, qui n'atteint plus ces pages.
 - Surveillance de disponibilité sur `/api/health` (service externe, au choix).
 - Obligations légales (mentions légales LCEN, RGPD) : non vérifiées. Faibles pour un site fermé et personnel ; une page de confidentialité deviendrait nécessaire si d'autres personnes peuvent s'inscrire. Pas de bandeau cookies : le seul cookie est strictement nécessaire.
