@@ -76,6 +76,14 @@ Après la première publication par la CI, rendre l'image publique sur GitHub (p
 
 Puis lancer `./deploy.sh`. Les migrations s'appliquent au démarrage du conteneur (`frankenphp/docker-entrypoint.sh`).
 
+L'inscription est fermée par défaut (`REGISTRATION_ENABLED`, voir [`authentication.md`](./authentication.md#inscription)) : créer son compte, administrateur, en console. Le mot de passe est demandé, jamais passé en argument, pour ne rester ni dans l'historique du shell ni dans la liste des processus.
+
+```bash
+docker compose --project-name objectif-binder --project-directory backend --env-file .env.prod.local \
+  -f backend/compose.yaml -f backend/compose.prod.yaml \
+  exec php bin/console app:user:create <e-mail> --admin
+```
+
 ## Déployer, revenir en arrière
 
 ```bash
