@@ -258,6 +258,18 @@ export const ownedCardsQuery = (cardId: string) =>
     },
   })
 
+/**
+ * Whether visitors may create an account. A closed instance creates its
+ * accounts from the console, and the interface offers no sign-up then.
+ */
+export const registrationQuery = () =>
+  queryOptions({
+    queryKey: ['registration'],
+    queryFn: async ({ signal }) => (await apiGet<{ enabled: boolean }>('/api/auth/registration', {}, signal)).enabled,
+    // A setting of the server: it only changes when the server restarts.
+    staleTime: Infinity,
+  })
+
 export const SESSION_QUERY_KEY = ['session'] as const
 
 /**

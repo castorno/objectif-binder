@@ -55,6 +55,23 @@ export function allowLogin(user: User = demoUser, password: string = demoPasswor
 }
 
 /**
+ * Makes the API behave as a closed instance, where nobody may sign up.
+ * Returns whether the application has asked yet.
+ */
+export function closeRegistration() {
+  let asked = false
+  server.use(
+    http.get('*/api/auth/registration', () => {
+      asked = true
+
+      return HttpResponse.json({ enabled: false })
+    }),
+  )
+
+  return () => asked
+}
+
+/**
  * Makes the API accept a new account on the registration route, then accept
  * its credentials on the login route. Returns the bodies each route received.
  */

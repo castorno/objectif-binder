@@ -8,7 +8,7 @@ type AuthLayoutProps = {
   /** Fields and submit button. */
   children: ReactNode
   /** Shown under the form, e.g. the link to the other screen. */
-  footer: ReactNode
+  footer?: ReactNode
   /** What comes after everything else, e.g. what an account is for. */
   extra?: ReactNode
 }
@@ -30,7 +30,7 @@ export function AuthLayout({ title, intro, onSubmit, children, footer, extra }: 
         {children}
       </form>
 
-      <p className="mt-4 text-center text-sm text-muted">{footer}</p>
+      {footer && <p className="mt-4 text-center text-sm text-muted">{footer}</p>}
 
       {extra}
     </div>

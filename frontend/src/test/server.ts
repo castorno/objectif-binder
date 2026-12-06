@@ -10,6 +10,8 @@ import { cardPage, demoCards, demoGame, demoIdentities, demoRarities, demoSets, 
  * dropped after the test.
  */
 const handlers = [
+  // Open, as in development; a test of a closed instance says otherwise.
+  http.get('*/api/auth/registration', () => HttpResponse.json({ enabled: true })),
   http.get('*/api/games', () => HttpResponse.json([demoGame])),
   http.get('*/api/games/:slug/sets', () => HttpResponse.json(demoSets)),
   http.get('*/api/games/:slug/rarities', () => HttpResponse.json(demoRarities)),

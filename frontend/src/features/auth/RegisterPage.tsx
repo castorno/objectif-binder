@@ -1,8 +1,11 @@
+import { useQuery } from '@tanstack/react-query'
 import { useRef, useState, type FormEvent } from 'react'
 import { Link, Navigate, useNavigate } from 'react-router'
 import { ApiError } from '../../api/client'
+import { registrationQuery } from '../../api/queries'
 import { buttonStyles } from '../../components/buttonStyles'
 import { TextField } from '../../components/TextField'
+import { pageTitle } from '../../config'
 import { authLinkClasses, AuthLayout, FormMessage } from './AuthLayout'
 import { useDestination } from './destination'
 import { PasswordField } from './PasswordField'
@@ -34,6 +37,8 @@ function fieldErrorsFrom(error: Error): FieldErrors {
 }
 
 function formErrorMessage(error: Error): string {
+  // Closed since the page was opened.
+  if (error instanceof ApiError && error.status === 403) return 'Les inscriptions sont fermées.'
   if (error instanceof ApiError && error.status === 429) {
     return 'Trop de comptes ont été créés depuis cette connexion. Réessayez plus tard.'
   }
@@ -41,9 +46,27 @@ function formErrorMessage(error: Error): string {
   return 'Inscription impossible pour le moment. Réessayez dans un instant.'
 }
 
+/** On a closed instance: no form to fill in for nothing, and the way to sign in. */
+function RegistrationClosed({ destination }: { destination: string }) {
+  return (
+    <div className="mx-auto mt-4 max-w-sm text-center sm:mt-12">
+      <title>{pageTitle('Inscription fermée')}</title>
+      <h1 className="text-3xl font-semibold tracking-tight">Inscription fermée</h1>
+      <p className="mt-1 text-muted">Les comptes de ce site sont créés par son administrateur.</p>
+      <p className="mt-4 text-sm text-muted">
+        Déjà un compte ?{' '}
+        <Link to="/login" state={{ from: destination }} className={authLinkClasses}>
+          Se connecter
+        </Link>
+      </p>
+    </div>
+  )
+}
+
 export function RegisterPage() {
   const { user } = useSession()
   const register = useRegister()
+  const registration = useQuery(registrationQuery())
   const destination = useDestination()
   const navigate = useNavigate()
 
@@ -55,6 +78,7 @@ export function RegisterPage() {
 
   // Signed in already, or just now: there is nothing to do here.
   if (user !== null) return <Navigate to={destination} replace />
+  if (registration.data === false) return <RegistrationClosed destination={destination} />
 
   function show(found: FieldErrors) {
     setErrors(found)

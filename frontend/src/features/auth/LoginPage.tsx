@@ -1,6 +1,8 @@
+import { useQuery } from '@tanstack/react-query'
 import { useRef, useState, type FormEvent } from 'react'
 import { Link, Navigate, useLocation } from 'react-router'
 import { ApiError } from '../../api/client'
+import { registrationQuery } from '../../api/queries'
 import { buttonStyles } from '../../components/buttonStyles'
 import { TextField } from '../../components/TextField'
 import { authLinkClasses, AuthLayout, FormMessage } from './AuthLayout'
@@ -27,6 +29,8 @@ function loginErrorMessage(error: Error): string {
 export function LoginPage() {
   const { user } = useSession()
   const login = useLogin()
+  // Offered only once the server says it is open: never a link to a closed door.
+  const registrationOpen = useQuery(registrationQuery()).data === true
   const destination = useDestination()
   const location = useLocation()
 
@@ -62,13 +66,15 @@ export function LoginPage() {
       intro="Accédez à votre compte Objectif Binder."
       onSubmit={handleSubmit}
       footer={
-        <>
-          Pas encore de compte ?{' '}
-          {/* Carries along the page to come back to once signed in. */}
-          <Link to="/register" state={{ from: destination }} className={authLinkClasses}>
-            Créer un compte
-          </Link>
-        </>
+        registrationOpen && (
+          <>
+            Pas encore de compte ?{' '}
+            {/* Carries along the page to come back to once signed in. */}
+            <Link to="/register" state={{ from: destination }} className={authLinkClasses}>
+              Créer un compte
+            </Link>
+          </>
+        )
       }
     >
       {login.isError ? (

@@ -4,8 +4,10 @@ declare(strict_types=1);
 
 namespace App\Tests\Controller;
 
+use App\Controller\Api\AuthController;
 use App\Entity\User;
 use App\Repository\UserRepository;
+use App\Service\UserRegistrationService;
 use PHPUnit\Framework\Attributes\DataProvider;
 use Symfony\Component\PasswordHasher\Hasher\UserPasswordHasherInterface;
 
@@ -152,6 +154,38 @@ final class RegistrationTest extends AuthWebTestCase
 
         self::assertResponseStatusCodeSame(415);
         self::assertNull($this->findUser($email));
+    }
+
+    public function testRegistrationSaysItIsOpen(): void
+    {
+        $this->client->request('GET', '/api/auth/registration');
+
+        self::assertResponseIsSuccessful();
+        self::assertSame(['enabled' => true], $this->responseBody());
+    }
+
+    public function testAClosedRegistrationSaysSoAndCreatesNoAccount(): void
+    {
+        $this->closeRegistration();
+        $email = $this->uniqueEmail();
+
+        $this->client->request('GET', '/api/auth/registration');
+        self::assertSame(['enabled' => false], $this->responseBody());
+
+        $this->register(['email' => $email, 'password' => self::TEST_PASSWORD]);
+
+        self::assertResponseStatusCodeSame(403);
+        self::assertSame(['error' => 'Registration is closed.'], $this->responseBody());
+        self::assertNull($this->findUser($email));
+    }
+
+    /** What REGISTRATION_ENABLED=0 does, without changing the environment of the other tests. */
+    private function closeRegistration(): void
+    {
+        static::getContainer()->set(AuthController::class, new AuthController(
+            static::getContainer()->get(UserRegistrationService::class),
+            registrationEnabled: false,
+        ));
     }
 
     /**

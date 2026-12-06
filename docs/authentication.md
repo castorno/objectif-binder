@@ -39,7 +39,8 @@ Navigateur                                API
 
 | Méthode | Route | Accès | Réponse |
 |---|---|---|---|
-| POST | `/api/auth/register` | public | `201 {id, email}` — ne connecte pas |
+| GET | `/api/auth/registration` | public | `200 {enabled}` : l'inscription est-elle ouverte ? |
+| POST | `/api/auth/register` | public, si l'inscription est ouverte | `201 {id, email}` — ne connecte pas ; `403` si elle est fermée |
 | POST | `/api/auth/login` | public | `200 {token}` et cookie de rafraîchissement |
 | POST | `/api/auth/refresh` | public (cookie) | `200 {token}` et nouveau cookie |
 | POST | `/api/auth/logout` | public (cookie) | `204`, session supprimée et cookie effacé |
@@ -115,6 +116,7 @@ Seul l'en-tête `Authorization` est accepté : un jeton passé dans l'URL est ig
 
 ### Inscription
 
+- **Fermée par défaut** (`REGISTRATION_ENABLED=0` dans `.env`, donc en production) : une instance personnelle n'accepte pas d'inconnus. Le développement et les tests l'ouvrent (`.env.dev`, `.env.test`). Fermée, la route répond 403 et l'interface n'offre pas l'inscription ; la vérification a lieu après celle du corps de la requête, si bien qu'un corps invalide reçoit encore 422.
 - **Objet de requête dédié** (`RegisterRequest`) : il n'a que deux propriétés, `email` et `password`. Un champ `roles` envoyé par un client n'a nulle part où aller.
 - **Mot de passe** : 10 à 128 caractères et un contrôle de robustesse, sans règle de composition arbitraire (chiffre, symbole…). Il est haché avant stockage et n'apparaît dans aucune réponse.
 - **E-mail** : stocké en minuscules ; la connexion ignore la casse.

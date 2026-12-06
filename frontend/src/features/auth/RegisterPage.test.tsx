@@ -1,4 +1,4 @@
-import { screen, within } from '@testing-library/react'
+import { screen, waitFor, within } from '@testing-library/react'
 import type { UserEvent } from '@testing-library/user-event'
 import { http, HttpResponse } from 'msw'
 import { describe, expect, it } from 'vitest'
@@ -6,7 +6,7 @@ import { getAccessToken } from '../../api/accessToken'
 import { demoPassword } from '../../test/fixtures'
 import { renderApp } from '../../test/render'
 import { server } from '../../test/server'
-import { allowRegistration, signInAs } from '../../test/session'
+import { allowRegistration, closeRegistration, signInAs } from '../../test/session'
 
 const NEW_EMAIL = 'nouveau@example.com'
 
@@ -48,7 +48,8 @@ describe('RegisterPage', () => {
   it('is reached from the sign-in screen, and leads back to it', async () => {
     const { router, user } = renderApp('/login')
 
-    await user.click(screen.getByRole('link', { name: 'Créer un compte' }))
+    // Offered once the server has said registration is open.
+    await user.click(await screen.findByRole('link', { name: 'Créer un compte' }))
 
     expect(await screen.findByRole('heading', { level: 1, name: 'Créer un compte' })).toBeInTheDocument()
     expect(router.state.location.pathname).toBe('/register')
@@ -204,5 +205,30 @@ describe('RegisterPage', () => {
 
     expect(await screen.findByRole('heading', { level: 1, name: 'Catalogue' })).toBeInTheDocument()
     expect(router.state.location.pathname).toBe('/')
+  })
+
+  describe('on a closed instance', () => {
+    it('is not offered on the sign-in screen', async () => {
+      const asked = closeRegistration()
+      renderApp('/login')
+
+      expect(await screen.findByRole('heading', { level: 1, name: 'Connexion' })).toBeInTheDocument()
+      // The link would only come with the answer: wait for it before looking.
+      await waitFor(() => expect(asked()).toBe(true))
+      expect(screen.queryByRole('link', { name: 'Créer un compte' })).not.toBeInTheDocument()
+    })
+
+    it('says so instead of showing a form, and leads to the sign-in screen', async () => {
+      closeRegistration()
+      const { user } = renderApp('/register')
+
+      expect(await screen.findByRole('heading', { level: 1, name: 'Inscription fermée' })).toBeInTheDocument()
+      expect(document.title).toBe('Inscription fermée — Objectif Binder')
+      expect(screen.queryByRole('button', { name: 'Créer mon compte' })).not.toBeInTheDocument()
+
+      await user.click(within(screen.getByRole('main')).getByRole('link', { name: 'Se connecter' }))
+
+      expect(await screen.findByRole('heading', { level: 1, name: 'Connexion' })).toBeInTheDocument()
+    })
   })
 })

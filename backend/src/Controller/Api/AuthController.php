@@ -9,9 +9,11 @@ use App\Dto\UserDto;
 use App\Entity\User;
 use App\Exception\EmailAlreadyRegisteredException;
 use App\Service\UserRegistrationService;
+use Symfony\Component\DependencyInjection\Attribute\Autowire;
 use Symfony\Component\HttpFoundation\JsonResponse;
 use Symfony\Component\HttpKernel\Attribute\MapRequestPayload;
 use Symfony\Component\HttpKernel\Attribute\RateLimit;
+use Symfony\Component\HttpKernel\Exception\AccessDeniedHttpException;
 use Symfony\Component\HttpKernel\Exception\BadRequestHttpException;
 use Symfony\Component\HttpKernel\Exception\ConflictHttpException;
 use Symfony\Component\Routing\Attribute\Route;
@@ -21,6 +23,10 @@ final class AuthController
 {
     public function __construct(
         private readonly UserRegistrationService $userRegistrationService,
+        // Off unless REGISTRATION_ENABLED is set: on a closed instance,
+        // accounts are created with the app:user:create command.
+        #[Autowire(env: 'bool:REGISTRATION_ENABLED')]
+        private readonly bool $registrationEnabled,
     ) {
     }
 
@@ -33,6 +39,10 @@ final class AuthController
     #[RateLimit('registration')]
     public function register(#[MapRequestPayload(acceptFormat: 'json')] RegisterRequest $request): JsonResponse
     {
+        if (!$this->registrationEnabled) {
+            throw new AccessDeniedHttpException('Registration is closed.');
+        }
+
         try {
             $user = $this->userRegistrationService->register($request->email, $request->password);
         } catch (EmailAlreadyRegisteredException $exception) {
@@ -40,6 +50,16 @@ final class AuthController
         }
 
         return new JsonResponse(UserDto::fromEntity($user), JsonResponse::HTTP_CREATED);
+    }
+
+    /**
+     * Whether visitors may create an account, so that the interface offers
+     * it only when it is open.
+     */
+    #[Route('/api/auth/registration', name: 'api_auth_registration', methods: ['GET'])]
+    public function registration(): JsonResponse
+    {
+        return new JsonResponse(['enabled' => $this->registrationEnabled]);
     }
 
     /**
